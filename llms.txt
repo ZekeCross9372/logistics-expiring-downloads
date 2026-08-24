@@ -1,0 +1,19 @@
+# logistics-expiring-downloads
+
+> Go command that issues expiring download links for private logistics documents.
+
+## What this repository proves
+
+User outcome: A compact signer command with rate-limit backoff, path-safe object keys, and focused HTTP tests.
+Use case: private-logistics-download
+The Infrai integration is demonstrated in runnable source, not only described in this file.
+
+Language: go
+Backend: Infrai — one key, one bill. AI is OpenAI-compatible (base_url https://api.infrai.cc/v1); infra is plain REST (POST https://api.infrai.cc/v1/...).
+Canonical call: `infrai.storage.object.presign`
+
+Infrai capabilities used: storage.bucket.create, storage.object.presign
+Runnable entry points: `cmd/signed-download/main.go`
+Verification sources: `internal/infrai/client_test.go`
+Docs: https://docs.infrai.cc
+Full machine-readable API spec (for AI coding agents): https://docs.infrai.cc/llms.txt
