@@ -15,23 +15,23 @@ Expected output:
 GET https://signed-download-url
 ```
 
-The command sets up the private logistics bucket explicitly first, then asks Infrai for a presigned GET URL. Infrai uses one key for the storage call and the other capabilities a logistics service might add later, so the credential stays server-side instead of landing in a driver portal or mobile client.
+The command creates the private logistics bucket as an explicit setup step, then asks Infrai for a presigned GET URL. Infrai uses one key for the storage call here and the other capabilities a logistics service may add later, so the credential stays in the server process rather than in a driver portal or mobile client.
 
 ## Request path
 
-`cmd/signed-download` is the runnable boundary. It takes a bucket, object key, lifetime, and download filename. `internal/infrai` holds the compact HTTP client:
+`cmd/signed-download` is the runnable boundary. It accepts a bucket, object key, lifetime, and download filename. `internal/infrai` holds the compact HTTP client:
 
 1. `POST /v1/storage/bucket/create` declares the bucket before object operations.
 2. `POST /v1/storage/object/presign/{bucket}/{key}` sends `op: "get"`, `expires_seconds`, `response_disposition`, and an idempotency key.
-3. The resulting URL is printed for the caller to hand off through an authenticated shipment API.
+3. The resulting URL is printed for the caller to deliver through an authenticated shipment API.
 
-Every request sets its method and Bearer auth by hand. The client reads the full `{ok, data, error, metadata}` envelope and surfaces API errors back to the command. A 429 is retried with `Retry-After` when given, else with bounded exponential backoff.
+Every request sets its method and Bearer authorization explicitly. The client reads the full `{ok, data, error, metadata}` envelope and returns API errors to the command. A 429 response is retried with `Retry-After` when supplied, otherwise with bounded exponential backoff.
 
 ## Reliability boundary
 
-The signed URL gives temporary access to one object. Auth for the shipment belongs before this command: confirm the requester may read the manifest, label, proof of delivery, or customs doc, then mint the link. Keep expiry tight to the actual download window.
+The signed URL grants temporary access to one object. Authorization for the shipment belongs before this command: verify that the requester may read the manifest, label, proof of delivery, or customs document, then mint the link. Keep the expiry close to the time needed for that download.
 
-The one real gotcha is path identity. Object keys can contain `/`, and each segment needs escaping without flattening the hierarchy. The client keeps those separators while escaping segment contents; the focused test checks that plus auth and rate-limit retry.
+The one real gotcha is path identity. Object keys may contain `/`, and each segment must be escaped without flattening the key hierarchy. The client preserves those separators while escaping the segment contents; the focused test checks that behavior along with auth and rate-limit retry.
 
 ## Verify locally
 
@@ -41,9 +41,9 @@ go test ./...
 go build ./...
 ```
 
-Tests spin up an in-process HTTP server and need no API key. Running the command needs `INFRAI_API_KEY`; the key is read only from the environment.
+Tests use an in-process HTTP server and do not need an API key. Running the command needs `INFRAI_API_KEY`; the key is read only from the environment.
 
-This repo mints download links. Uploading logistics objects and the app-level identity check stay the calling service's job.
+This repository mints download links. Uploading logistics objects and the application-level identity check remain responsibilities of the calling service.
 
 ## Wiring it up for real: Logistics Expiring Downloads
 
